@@ -1,0 +1,41 @@
+{
+  "name": {
+    "zh": "排班日历",
+    "en": "Shift calendar"
+  },
+  "description": {
+    "zh": "自定义班次、颜色与周期轮班的排班月历：一键排一年，统计上班休息并提醒次日班次",
+    "en": "A shift calendar with custom shifts, colours, cycle rota, work/rest stats and a day-before reminder"
+  },
+  "author": {
+    "name": "Meng-Yu-Li",
+    "url": "https://github.com/Meng-Yu-Li"
+  },
+  "version": "1.0.0",
+  "background": "background.html",
+  "api": "1.0",
+  "categories": [
+    "view",
+    "reminder",
+    "tool"
+  ],
+  "icon": "icon.svg",
+  "screens": [
+    "phone",
+    "computer"
+  ],
+  "permissions": [
+    "notify"
+  ],
+  "pages": [
+    {
+      "id": "shift",
+      "title": {
+        "zh": "排班",
+        "en": "Shifts"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ]
+}

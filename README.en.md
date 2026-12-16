@@ -1,0 +1,14 @@
+# Shift calendar
+
+[简体中文](README.md)
+
+A month calendar of your shifts: just Day, Night and Rest by default, with other shifts, colours and the rota cycle all set up by you in Settings; fill a whole year in one go and see work vs rest at a glance.
+
+## How to use
+
+- **Shifts**: only Day, Night and Rest come by default. Tap the ⚙️ icon at the top right to open the settings page and rename, recolour, mark as work or rest, add or remove shifts. Tap a colour dot to open the palette: the theme default, NextTodo's 14 preset colours, and a custom picker (saturation/value box, hue slider, hex and RGB inputs; text on the swatch picks dark or light automatically). Renaming also rewrites old days.
+- **Cycle rota**: the default repeats Day → Night → Rest. In Settings tap “Cycle rota” for two steps to make it your own: build the smallest cycle from shift tags (tap a shift to add it, × on a tag to remove it, repeats allowed, e.g. Day Night Off Off); pick which shift is today, check the month preview, tap “Generate to calendar” to choose the cycle, then tap “Save” at the top right to fill a year from today with it.
+- **Tap a day**: lists that day's shifts, with “Change shift”; an empty day offers “Add shift”.
+- **Week starts on**: in Settings you can pick which weekday starts the week (Monday by default); the calendar and cycle preview columns follow it.
+- **Saving settings**: edits in Settings are kept as a draft and aren't written on every tap; tap “Save” at the top right to apply them and return to the calendar. Tapping back with unsaved changes opens a dialog: “Cancel” keeps editing, “Save and leave” applies and leaves.
+- **Reminder**: in Settings, turn on “Remind the day before” and pick a time — every day at that time a notification tells you the next day's shift. Note: for that day's reminder, open the Shift calendar plugin once the day before (it tops up the queue when opened; NextTodo queues at most 20 notifications per plugin).
