@@ -87,8 +87,8 @@ const STRINGS = {
     save: "保存",
     savedToast: "已保存",
     leaveTitle: "还没保存",
-    leaveBody: "设置还没保存，要先保存再离开吗？",
-    leaveCancel: "取消",
+    leaveBody: "设置还没保存，要放弃这次修改，还是保存后退出？",
+    leaveDiscard: "放弃并退出",
     leaveSaveExit: "保存并退出",
     reminder: "提醒",
     reminderPrev: "前一天提醒",
@@ -160,8 +160,8 @@ const STRINGS = {
     save: "Save",
     savedToast: "Saved",
     leaveTitle: "Not saved yet",
-    leaveBody: "Your settings aren't saved yet. Save them before leaving?",
-    leaveCancel: "Cancel",
+    leaveBody: "Your settings aren't saved yet. Discard your changes, or save them and leave?",
+    leaveDiscard: "Discard and leave",
     leaveSaveExit: "Save and leave",
     reminder: "Reminder",
     reminderPrev: "Day before",
@@ -251,6 +251,7 @@ let pickerCustom = false;
 let pickerColor = DEFAULT_CUSTOM_COLOR;
 let newName = "";
 /** 设置页的草稿快照：只有点「保存」才落盘。 */
+let savedShifts: Shift[] = [];
 let savedShiftsSnap = "";
 let savedRota: Rota = { anchor: "", order: [], v: 2 };
 let savedReminder: Reminder = { on: false, time: "20:00" };
@@ -612,6 +613,7 @@ function enterSettings() {
   newName = "";
   // 记下每个班次进设置页时的名字（查改名用，不存盘）
   shifts = shifts.map((s) => ({ ...s, orig: s.name }));
+  savedShifts = shifts.map(cleanShift);
   savedShiftsSnap = shiftsSignature(shifts);
   savedRota = { anchor: rota.anchor, order: rota.order.slice(), v: 2 };
   savedReminder = { ...reminder };
@@ -639,6 +641,21 @@ function leaveSettings() {
     return;
   }
   leavePrompt = true;
+  render();
+}
+
+/** 放弃这次设置页里的所有草稿修改，回到进设置页前的状态。 */
+function discardSettings() {
+  shifts = savedShifts.map((s) => ({ ...s }));
+  rota = { anchor: savedRota.anchor, order: savedRota.order.slice(), v: 2 };
+  reminder = { ...savedReminder };
+  weekStart = savedWeekStart;
+  pickerShift = null;
+  pickerCustom = false;
+  leavePrompt = false;
+  newName = "";
+  view = "calendar";
+  window.scrollTo(0, 0);
   render();
 }
 
@@ -692,6 +709,7 @@ async function saveSettings() {
   if (reminderChanged) await nt.storage.set("reminder", { on: reminder.on, time: reminder.time });
   if (weekStartChanged) await nt.storage.set("weekStart", weekStart);
 
+  savedShifts = shifts.map(cleanShift);
   savedShiftsSnap = shiftsSignature(shifts);
   savedRota = { anchor: rota.anchor, order: rota.order.slice(), v: 2 };
   savedReminder = { ...reminder };
@@ -720,30 +738,20 @@ async function saveSettings() {
 function renderLeavePrompt(): HTMLElement {
   const overlay = el("div", "dialog-overlay");
   overlay.style.background = OVERLAY_BG;
-  overlay.onclick = (event) => {
-    if (event.target === overlay) {
-      leavePrompt = false;
-      render();
-    }
-  };
   const card = el("div", "dialog-card");
   card.style.boxShadow = CARD_SHADOW;
-  card.onclick = (event) => event.stopPropagation();
   card.append(el("div", "dialog-title", L().leaveTitle), el("div", "dialog-body", L().leaveBody));
   const actions = el("div", "dialog-actions");
-  const cancel = el("button", "btn ghost dialog-btn", L().leaveCancel);
-  cancel.type = "button";
-  cancel.onclick = () => {
-    leavePrompt = false;
-    render();
-  };
+  const discard = el("button", "btn ghost dialog-btn", L().leaveDiscard);
+  discard.type = "button";
+  discard.onclick = () => discardSettings();
   const save = el("button", "btn dialog-btn", L().leaveSaveExit);
   save.type = "button";
   save.onclick = () => {
     leavePrompt = false;
     run(saveSettings());
   };
-  actions.append(cancel, save);
+  actions.append(discard, save);
   card.append(actions);
   overlay.append(card);
   return overlay;
