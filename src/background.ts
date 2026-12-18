@@ -1,9 +1,27 @@
-import { buildReminderPlan } from "./reminder-plan";
+import { applyReminderDiff, buildReminderPlan, diffReminders, knownReminders } from "./reminder-plan";
+import type { PlannedReminder } from "./reminder-plan";
 
 /** 后台（NextTodo 开着时的隐藏帧）：定期把「前一天提醒」往后补排，不用打开插件页也能每天续上。 */
 const INTERVAL = 30 * 60 * 1000;
-let lastSig = "";
-let lastIds: string[] = [];
+/** 这个帧上次成功排好的提醒（和计划逐条比对，只补缺 / 改掉的）；null = 还不知道。 */
+let scheduled: PlannedReminder[] | null = null;
+let wasOn = false;
+let checkedOff = false;
+
+async function cancelKnown() {
+  const ids = new Set<string>();
+  if (scheduled) for (const item of scheduled) ids.add(item.id);
+  const known = await knownReminders(nt.notify, null);
+  if (known) for (const item of known) ids.add(item.id);
+  scheduled = null;
+  for (const id of ids) {
+    try {
+      await nt.notify.cancel(id);
+    } catch {
+      /* 没排过 */
+    }
+  }
+}
 
 async function tick() {
   try {
@@ -17,20 +35,15 @@ async function tick() {
       if (typeof r.time === "string" && /^\d{2}:\d{2}$/.test(r.time)) time = r.time;
     }
     if (!on) {
-      if (lastIds.length) {
-        const ids = lastIds;
-        lastIds = [];
-        lastSig = "";
-        for (const id of ids) {
-          try {
-            await nt.notify.cancel(id);
-          } catch {
-            /* 没排过 */
-          }
-        }
+      if (wasOn || !checkedOff) {
+        wasOn = false;
+        checkedOff = true;
+        await cancelKnown();
       }
       return;
     }
+    wasOn = true;
+    checkedOff = false;
     const rawRota = await nt.storage.get("rota");
     let anchor = "";
     let order: string[] = [];
@@ -47,30 +60,16 @@ async function tick() {
       { anchor, order },
       (key) => nt.storage.get(key),
     );
-    const sig = JSON.stringify(plan);
-    if (sig === lastSig) return;
-    const wanted = new Set(plan.map((item) => item.id));
-    for (const id of lastIds) {
-      if (wanted.has(id)) continue;
-      try {
-        await nt.notify.cancel(id);
-      } catch {
-        /* 没排过 */
-      }
+    const hasList = typeof nt.notify.list === "function";
+    if (!hasList && scheduled && JSON.stringify(plan) === JSON.stringify(scheduled)) return;
+    const known = await knownReminders(nt.notify, scheduled);
+    const { cancelIds, schedule } = diffReminders(known, plan);
+    if (!cancelIds.length && !schedule.length) {
+      scheduled = plan.map((item) => ({ ...item }));
+      return;
     }
-    let ok = true;
-    for (const item of plan) {
-      try {
-        await nt.notify.schedule(item);
-      } catch {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) {
-      lastSig = sig;
-      lastIds = plan.map((item) => item.id);
-    }
+    const ok = await applyReminderDiff(nt.notify, { cancelIds, schedule });
+    if (ok) scheduled = plan.map((item) => ({ ...item }));
   } catch {
     /* 后台续排失败不影响应用 */
   }

@@ -8,7 +8,7 @@
     "check": "nexttodo-plugin check"
   },
   "devDependencies": {
-    "@nexttodo/plugin": "^1.2.1",
+    "@nexttodo/plugin": "^1.3.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.5"
   }

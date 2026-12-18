@@ -1,5 +1,6 @@
 import "./style.css";
-import { buildReminderPlan } from "./reminder-plan";
+import { applyReminderDiff, buildReminderPlan, diffReminders, knownReminders } from "./reminder-plan";
+import type { ScheduledReminder } from "./reminder-plan";
 import {
   CARD_SHADOW,
   CHECK_SHADOW,
@@ -98,6 +99,7 @@ const STRINGS = {
     reminderHint: "打开后，每天到这个时间提醒第二天的班次。",
     reminderNote: "当天的提醒需要前一天进入一次排班日历插件。",
     reminderSaved: "提醒已更新",
+    saveNote: "修改后需点「保存」才生效，未保存关闭会丢弃",
     saveFailed: "操作失败，请稍后再试",
     reminderUnsupported: "这台设备不能发通知（网页上不行），用手机或桌面 App。",    notifyTitle: (names: string) => `明天：${names}`,
     workDays: (n: number) => `上班 ${n} 天`,
@@ -171,6 +173,7 @@ const STRINGS = {
     reminderHint: "When on, reminds you of the next day's shift at this time every day.",
     reminderNote: "For that day's reminder, open the Shift calendar plugin once the day before.",
     reminderSaved: "Reminder updated",
+    saveNote: "Changes apply only after you tap Save; closing without saving discards them",
     saveFailed: "Something went wrong — try again",
     reminderUnsupported: "This device can't send notifications (not on the web); use the phone or desktop app.",
     notifyTitle: (names: string) => `Tomorrow: ${names}`,
@@ -229,6 +232,8 @@ const monthKeyOf = (y: number, m: number) => `d${y}-${pad(m + 1)}`;
 const MONTH_KEY = /^d\d{4}-\d{2}$/;
 
 const app = document.querySelector<HTMLElement>("#app")!;
+/** 宿主自带的插件设置页（manifest settings）里：只渲染设置，不画日历。 */
+const placeSettings = nt.context.place === "settings";
 
 let lang: "zh" | "en" = nt.context.language;
 const L = () => STRINGS[lang];
@@ -243,7 +248,7 @@ let nextMonth: MonthData = {};
 let reminder: Reminder = { on: false, time: "20:00" };
 /** 一周的第一列是星期几：0 日、1 一 … 6 六，默认星期一。 */
 let weekStart = 1;
-let view: "calendar" | "settings" | "cycle1" | "cycle2" = "calendar";
+let view: "calendar" | "settings" | "cycle1" | "cycle2" = placeSettings ? "settings" : "calendar";
 let cycleDraft: string[] = [];
 let cycleToday = 0;
 let pickerShift: string | null = null;
@@ -251,12 +256,12 @@ let pickerCustom = false;
 let pickerColor = DEFAULT_CUSTOM_COLOR;
 let newName = "";
 /** 设置页的草稿快照：只有点「保存」才落盘。 */
-let savedShifts: Shift[] = [];
 let savedShiftsSnap = "";
 let savedRota: Rota = { anchor: "", order: [], v: 2 };
 let savedReminder: Reminder = { on: false, time: "20:00" };
 let savedWeekStart = 1;
-let leavePrompt = false;
+/** 日历页用来发现「设置页保存了」的存储指纹。 */
+let pageSig = "";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -389,21 +394,73 @@ async function boot() {
   const legacyAlarms = await nt.storage.get("alarms");
   if (legacyAlarms !== undefined) {
     if (nt.context.can.notify) {
-      const now = new Date();
-      for (let i = 0; i < 20; i++) {
-        const ds = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+      if (typeof nt.notify.list === "function") {
+        // 宿主能列出实际排着的通知时，只取消真实存在的 s: 条目，不白花 20 次写入
         try {
-          await nt.notify.cancel(`s:${ds}`);
+          const all = await nt.notify.list();
+          for (const item of all) {
+            if (typeof item?.id !== "string" || !item.id.startsWith("s:")) continue;
+            try {
+              await nt.notify.cancel(item.id);
+            } catch {
+              /* 没排过 */
+            }
+          }
         } catch {
-          /* 没排过 */
+          /* 查不到就算了，旧键照样删 */
+        }
+      } else {
+        const now = new Date();
+        for (let i = 0; i < 20; i++) {
+          const ds = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+          try {
+            await nt.notify.cancel(`s:${ds}`);
+          } catch {
+            /* 没排过 */
+          }
         }
       }
     }
     await nt.storage.remove("alarms");
   }
   await loadMonth();
+  if (placeSettings) {
+    enterSettings();
+    return;
+  }
   render();
   void syncReminders();
+  pageSig = await readPageSig();
+}
+
+/** 日历页盯着存储：设置页（宿主设置弹窗）保存后，这里两秒内跟着刷新。 */
+async function readPageSig(): Promise<string> {
+  const y = monthDate.getFullYear();
+  const m = monthDate.getMonth();
+  const prev = new Date(y, m - 1, 1);
+  const next = new Date(y, m + 1, 1);
+  const vals = await Promise.all([
+    nt.storage.get("shifts"),
+    nt.storage.get("rota"),
+    nt.storage.get("weekStart"),
+    nt.storage.get("reminder"),
+    nt.storage.get(monthKeyOf(y, m)),
+    nt.storage.get(monthKeyOf(prev.getFullYear(), prev.getMonth())),
+    nt.storage.get(monthKeyOf(next.getFullYear(), next.getMonth())),
+  ]);
+  return JSON.stringify(vals);
+}
+
+async function pollStorage() {
+  if (placeSettings) return;
+  try {
+    const sig = await readPageSig();
+    if (sig === pageSig) return;
+    pageSig = sig;
+    await boot();
+  } catch {
+    /* 读存储失败下次再试 */
+  }
 }
 
 function render() {
@@ -431,10 +488,7 @@ function renderTop() {
   next.setAttribute("aria-label", "next");
   next.onclick = () => run(go(1));
   const title = el("div", "title", L().title(monthDate.getFullYear(), monthDate.getMonth() + 1));
-  const gear = el("button", "nav gear", "⚙️");
-  gear.setAttribute("aria-label", L().settings);
-  gear.onclick = () => enterSettings();
-  top.append(prev, title, next, gear);
+  top.append(prev, title, next);
   return top;
 }
 
@@ -609,11 +663,9 @@ function pageTop(title: string, onBack: () => void, right?: HTMLElement) {
 function enterSettings() {
   pickerShift = null;
   pickerCustom = false;
-  leavePrompt = false;
   newName = "";
   // 记下每个班次进设置页时的名字（查改名用，不存盘）
   shifts = shifts.map((s) => ({ ...s, orig: s.name }));
-  savedShifts = shifts.map(cleanShift);
   savedShiftsSnap = shiftsSignature(shifts);
   savedRota = { anchor: rota.anchor, order: rota.order.slice(), v: 2 };
   savedReminder = { ...reminder };
@@ -631,32 +683,6 @@ function settingsDirty(): boolean {
     reminder.time !== savedReminder.time ||
     weekStart !== savedWeekStart
   );
-}
-
-function leaveSettings() {
-  if (!settingsDirty()) {
-    view = "calendar";
-    window.scrollTo(0, 0);
-    render();
-    return;
-  }
-  leavePrompt = true;
-  render();
-}
-
-/** 放弃这次设置页里的所有草稿修改，回到进设置页前的状态。 */
-function discardSettings() {
-  shifts = savedShifts.map((s) => ({ ...s }));
-  rota = { anchor: savedRota.anchor, order: savedRota.order.slice(), v: 2 };
-  reminder = { ...savedReminder };
-  weekStart = savedWeekStart;
-  pickerShift = null;
-  pickerCustom = false;
-  leavePrompt = false;
-  newName = "";
-  view = "calendar";
-  window.scrollTo(0, 0);
-  render();
 }
 
 async function rewriteHistoryRenames(renames: Map<string, string>) {
@@ -680,9 +706,6 @@ async function saveSettings() {
   if (!settingsDirty()) {
     pickerShift = null;
     pickerCustom = false;
-    leavePrompt = false;
-    view = "calendar";
-    window.scrollTo(0, 0);
     render();
     return;
   }
@@ -709,17 +732,14 @@ async function saveSettings() {
   if (reminderChanged) await nt.storage.set("reminder", { on: reminder.on, time: reminder.time });
   if (weekStartChanged) await nt.storage.set("weekStart", weekStart);
 
-  savedShifts = shifts.map(cleanShift);
   savedShiftsSnap = shiftsSignature(shifts);
   savedRota = { anchor: rota.anchor, order: rota.order.slice(), v: 2 };
   savedReminder = { ...reminder };
   savedWeekStart = weekStart;
-
+  // 留在设置页：把草稿基线换成刚保存的内容，继续编辑不用重开
+  shifts = shifts.map((s) => ({ ...s, orig: s.name }));
   pickerShift = null;
   pickerCustom = false;
-  leavePrompt = false;
-  view = "calendar";
-  window.scrollTo(0, 0);
   if (rotaChanged) {
     const now = new Date();
     monthDate = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -735,43 +755,21 @@ async function saveSettings() {
   if (rotaChanged) await fillMonth();
 }
 
-function renderLeavePrompt(): HTMLElement {
-  const overlay = el("div", "dialog-overlay");
-  overlay.style.background = OVERLAY_BG;
-  const card = el("div", "dialog-card");
-  card.style.boxShadow = CARD_SHADOW;
-  card.append(el("div", "dialog-title", L().leaveTitle), el("div", "dialog-body", L().leaveBody));
-  const actions = el("div", "dialog-actions");
-  const discard = el("button", "btn ghost dialog-btn", L().leaveDiscard);
-  discard.type = "button";
-  discard.onclick = () => discardSettings();
-  const save = el("button", "btn dialog-btn", L().leaveSaveExit);
-  save.type = "button";
-  save.onclick = () => {
-    leavePrompt = false;
-    run(saveSettings());
-  };
-  actions.append(discard, save);
-  card.append(actions);
-  overlay.append(card);
-  return overlay;
-}
-
 function renderSettingsPage() {
   const page = el("div", "settings-page");
+  if (!placeSettings) return page;
+  const bar = el("div", "host-save-bar");
+  bar.append(el("div", "save-note", L().saveNote));
   const saveBtn = el("button", "save-btn", L().save);
   saveBtn.type = "button";
   saveBtn.onclick = () => run(saveSettings());
-  page.append(
-    pageTop(L().settings, () => leaveSettings(), saveBtn),
-    renderSettings(),
-  );
+  bar.append(saveBtn);
+  page.append(bar, renderSettings());
   if (pickerShift) {
     const target = shifts.find((s) => s.name === pickerShift);
     if (target) page.append(renderColorPicker(target));
     else pickerShift = null;
   }
-  if (leavePrompt) page.append(renderLeavePrompt());
   return page;
 }
 
@@ -935,9 +933,10 @@ async function generateFromCycle() {
 }
 
 function renderReminder() {
-  const wrap = el("div", "reminder");
-  wrap.append(el("div", "set-title", L().reminder));
+  const group = el("div", "set-group");
+  group.append(el("div", "set-title", L().reminder));
 
+  const card = el("div", "group-card reminder-card");
   const row = el("div", "reminder-row");
   row.append(el("div", "n", L().reminderPrev));
   if (reminder.on) {
@@ -951,19 +950,20 @@ function renderReminder() {
     };
     row.append(el("div", "reminder-time", L().reminderTime), input);
   }
-  const sw = el("button", "reminder-toggle" + (reminder.on ? " on" : ""), reminder.on ? L().reminderOn : L().reminderOff);
+  const sw = el("button", "switch" + (reminder.on ? " on" : ""));
   sw.type = "button";
   sw.setAttribute("role", "switch");
   sw.setAttribute("aria-checked", String(reminder.on));
   sw.setAttribute("aria-label", L().reminderPrev);
   sw.onclick = () => setReminder({ ...reminder, on: !reminder.on });
   row.append(sw);
-  wrap.append(row);
+  card.append(row);
+  group.append(card);
 
-  wrap.append(el("div", "hint", L().reminderHint));
-  wrap.append(el("div", "hint", L().reminderNote));
-  if (!nt.context.can.notify) wrap.append(el("div", "hint", L().reminderUnsupported));
-  return wrap;
+  group.append(el("div", "hint", L().reminderHint));
+  group.append(el("div", "hint", L().reminderNote));
+  if (!nt.context.can.notify) group.append(el("div", "hint", L().reminderUnsupported));
+  return group;
 }
 
 function setReminder(next: Reminder) {
@@ -974,10 +974,12 @@ function setReminder(next: Reminder) {
 function renderSettings() {
   const wrap = el("div", "settings");
 
-  wrap.append(el("div", "set-title", L().shiftsTitle));
-  for (const shift of shifts) wrap.append(shiftRow(shift));
+  const shiftsGroup = el("div", "set-group");
+  shiftsGroup.append(el("div", "set-title", L().shiftsTitle));
+  const shiftCard = el("div", "group-card shift-list");
+  for (const shift of shifts) shiftCard.append(shiftRow(shift));
 
-  const addRow = el("div", "shift-row");
+  const addRow = el("div", "shift-row shift-add");
   const addInput = document.createElement("input");
   addInput.type = "text";
   addInput.className = "shift-name";
@@ -986,26 +988,35 @@ function renderSettings() {
   addInput.oninput = () => {
     newName = addInput.value;
   };
-  const addBtn = el("button", "btn ghost add-btn", L().addShort);
+  const addBtn = el("button", "add-btn", L().addShort);
+  addBtn.type = "button";
+  addBtn.setAttribute("aria-label", L().newShift);
   addBtn.onclick = () => run(addShiftDef());
   addRow.append(addInput, addBtn);
-  wrap.append(addRow);
+  shiftCard.append(addRow);
+  shiftsGroup.append(shiftCard);
+  wrap.append(shiftsGroup);
 
-  wrap.append(el("div", "set-title", L().rotaTitle));
+  const rotaGroup = el("div", "set-group");
+  rotaGroup.append(el("div", "set-title", L().rotaTitle));
+  const rotaCard = el("div", "group-card rota-card");
   const summary = el("div", "rota-summary");
   const cycleLine = el("div", "rota-cycle");
   for (const name of rota.order) cycleLine.append(paint(el("span", "rota-tag", name), name));
   summary.append(cycleLine);
   const todayShift = rotaShift(ymd(new Date()));
   if (todayShift) summary.append(el("div", "rota-today", L().cycleSummary(todayShift, rota.order.length)));
-  wrap.append(summary);
-  const cycleBtn = el("button", "btn ghost fill-btn", L().cycleEdit);
+  rotaCard.append(summary);
+  const cycleBtn = el("button", "btn cycle-btn", L().cycleEdit);
   cycleBtn.onclick = () => openCycle();
-  wrap.append(cycleBtn, el("div", "hint", L().cycleHint));
+  rotaCard.append(cycleBtn);
+  rotaGroup.append(rotaCard, el("div", "hint", L().cycleHint));
+  wrap.append(rotaGroup);
 
   wrap.append(renderReminder());
 
-  wrap.append(el("div", "set-title", L().weekStartTitle));
+  const weekGroup = el("div", "set-group");
+  weekGroup.append(el("div", "set-title", L().weekStartTitle));
   const weekRow = el("div", "weekstart-row");
   for (const day of [1, 2, 3, 4, 5, 6, 0]) {
     const label = lang === "zh" ? `周${L().weekShort[day]}` : L().weekShort[day];
@@ -1015,7 +1026,8 @@ function renderSettings() {
     btn.onclick = () => setWeekStart(day);
     weekRow.append(btn);
   }
-  wrap.append(weekRow, el("div", "hint", L().weekStartHint));
+  weekGroup.append(weekRow, el("div", "hint", L().weekStartHint));
+  wrap.append(weekGroup);
   return wrap;
 }
 
@@ -1365,39 +1377,24 @@ async function renameShift(oldName: string, raw: string) {
   render();
 }
 
-/** 本页这轮里上次成功排好的提醒（同签名不重排，省写入次数 / 限速额度）。 */
-let reminderPlan = "";
-let reminderIds: string[] = [];
+/** 本页上次成功排好的提醒（和计划逐条比对，只补缺 / 改掉的，不再整批重排 15 条）。null = 还不知道这台设备上排了什么。 */
+let scheduledReminders: ScheduledReminder[] | null = null;
 
 /** 前一天提醒：开着就排未来 20 天里能排的（最多 15 条）；关着不碰通知。 */
 async function syncReminders() {
   try {
     if (!nt.context.can.notify || !reminder.on) return;
     const plan = await buildReminderPlan(lang, reminder, rota, (key) => nt.storage.get(key));
-    const sig = JSON.stringify(plan);
-    if (sig === reminderPlan) return;
-    const wanted = new Set(plan.map((item) => item.id));
-    for (const id of reminderIds) {
-      if (wanted.has(id)) continue;
-      try {
-        await nt.notify.cancel(id);
-      } catch {
-        /* 没排过 */
-      }
+    const hasList = typeof nt.notify.list === "function";
+    if (!hasList && scheduledReminders && JSON.stringify(plan) === JSON.stringify(scheduledReminders)) return;
+    const known = await knownReminders(nt.notify, scheduledReminders);
+    const { cancelIds, schedule } = diffReminders(known, plan);
+    if (!cancelIds.length && !schedule.length) {
+      scheduledReminders = plan.map((item) => ({ ...item }));
+      return;
     }
-    let ok = true;
-    for (const item of plan) {
-      try {
-        await nt.notify.schedule(item);
-      } catch {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) {
-      reminderPlan = sig;
-      reminderIds = plan.map((item) => item.id);
-    }
+    const ok = await applyReminderDiff(nt.notify, { cancelIds, schedule });
+    if (ok) scheduledReminders = plan.map((item) => ({ ...item }));
   } catch {
     /* 通知排程失败不拖垮插件 */
   }
@@ -1406,18 +1403,19 @@ async function syncReminders() {
 /** 关掉提醒时把本设备排过的都取消。 */
 async function cancelReminders() {
   try {
-    reminderPlan = "";
-    const ids = new Set(reminderIds);
-    reminderIds = [];
-    if (nt.context.can.notify) {
-      const plan = await buildReminderPlan(lang, reminder, rota, (key) => nt.storage.get(key));
-      for (const item of plan) ids.add(item.id);
-      for (const id of ids) {
-        try {
-          await nt.notify.cancel(id);
-        } catch {
-          /* 没排过 */
-        }
+    const prev = scheduledReminders;
+    scheduledReminders = null;
+    if (!nt.context.can.notify) return;
+    const plan = await buildReminderPlan(lang, reminder, rota, (key) => nt.storage.get(key));
+    const known = await knownReminders(nt.notify, prev);
+    const ids = new Set<string>();
+    if (known) for (const item of known) ids.add(item.id);
+    else for (const item of plan) ids.add(item.id);
+    for (const id of ids) {
+      try {
+        await nt.notify.cancel(id);
+      } catch {
+        /* 没排过 */
       }
     }
   } catch {
@@ -1530,3 +1528,12 @@ nt.on("context", () => {
 });
 run(boot());
 drawAtMidnight();
+if (!placeSettings) {
+  // 新版规范：不短于 1 分钟的兜底，其余靠宿主事件与回到前台触发
+  setInterval(() => void pollStorage(), 60 * 1000);
+  nt.on("data", () => void pollStorage());
+  window.addEventListener("focus", () => void pollStorage());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void pollStorage();
+  });
+}

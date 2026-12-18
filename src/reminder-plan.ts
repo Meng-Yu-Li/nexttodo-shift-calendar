@@ -34,6 +34,87 @@ const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 };
 
+/** 移植自宿主/上次计划里的一条已排通知（只用到这几个字段）。 */
+export interface ScheduledReminder {
+  id: string;
+  at: number;
+  title: string;
+  body?: string;
+}
+
+/** 宿主 `nt.notify` 里我们用到的方法；`list` 是接口 1.2 起才有的，旧宿主上不存在。 */
+export interface ReminderNotifyLike {
+  schedule(n: PlannedReminder): Promise<void>;
+  cancel(id: string): Promise<void>;
+  list?: () => Promise<{ id: string; at: number; title?: string; body?: string }[]>;
+}
+
+/** 设备上还排着的「r:」提醒：宿主支持 `notify.list`（接口 1.2 起）就以宿主为准，否则用 fallback。 */
+export async function knownReminders(
+  notify: ReminderNotifyLike,
+  fallback: ScheduledReminder[] | null,
+): Promise<ScheduledReminder[] | null> {
+  if (typeof notify.list === "function") {
+    try {
+      const all = await notify.list();
+      if (Array.isArray(all)) {
+        return all
+          .filter((n) => typeof n?.id === "string" && n.id.startsWith("r:"))
+          .map((n) => ({
+            id: n.id,
+            at: typeof n.at === "number" ? n.at : 0,
+            title: typeof n.title === "string" ? n.title : "",
+            body: typeof n.body === "string" ? n.body : undefined,
+          }));
+      }
+    } catch {
+      /* 查询失败就用 fallback */
+    }
+  }
+  return fallback;
+}
+
+export interface ReminderDiff {
+  cancelIds: string[];
+  schedule: PlannedReminder[];
+}
+
+/** 对比已排的与想要的：只取消多出来的，只排缺失或内容变了的。`have` 为 null（不知道排了什么）时全部重排。 */
+export function diffReminders(have: ScheduledReminder[] | null, plan: PlannedReminder[]): ReminderDiff {
+  if (have === null) return { cancelIds: [], schedule: plan.slice() };
+  const byId = new Map<string, ScheduledReminder>();
+  for (const item of have) byId.set(item.id, item);
+  const wanted = new Set(plan.map((item) => item.id));
+  const cancelIds: string[] = [];
+  for (const item of have) if (!wanted.has(item.id)) cancelIds.push(item.id);
+  const schedule: PlannedReminder[] = [];
+  for (const item of plan) {
+    const old = byId.get(item.id);
+    if (old && old.at === item.at && old.title === item.title && (old.body ?? "") === item.body) continue;
+    schedule.push(item);
+  }
+  return { cancelIds, schedule };
+}
+
+/** 按差量真正写通知：先取消多出来的（取消不存在的失败不算错），再排缺失/变了的；排程失败就停，返回是否全部成功。 */
+export async function applyReminderDiff(notify: ReminderNotifyLike, diff: ReminderDiff): Promise<boolean> {
+  for (const id of diff.cancelIds) {
+    try {
+      await notify.cancel(id);
+    } catch {
+      /* 没排过 */
+    }
+  }
+  for (const item of diff.schedule) {
+    try {
+      await notify.schedule(item);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** 未来 20 天里能排的「前一天提醒」最多 15 条（NextTodo 每插件最多排队 20 条）。 */
 export async function buildReminderPlan(
   lang: "zh" | "en",

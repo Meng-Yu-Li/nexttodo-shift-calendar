@@ -13,7 +13,7 @@
   },
   "version": "1.0.0",
   "background": "background.html",
-  "api": "1.0",
+  "api": "1.2",
   "categories": [
     "view",
     "reminder",
@@ -31,11 +31,19 @@
     {
       "id": "shift",
       "title": {
-        "zh": "排班",
-        "en": "Shifts"
+        "zh": "排班日历",
+        "en": "Shift calendar"
       },
       "icon": "icon.svg",
       "file": "index.html"
     }
-  ]
+  ],
+  "panels": [
+    {
+      "id": "week",
+      "at": "next",
+      "file": "panel.html"
+    }
+  ],
+  "settings": "index.html"
 }
