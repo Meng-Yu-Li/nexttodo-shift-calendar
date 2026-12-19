@@ -11,7 +11,7 @@
     "name": "Meng-Yu-Li",
     "url": "https://github.com/Meng-Yu-Li"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "background": "background.html",
   "api": "1.2",
   "categories": [
@@ -23,6 +23,10 @@
   "screens": [
     "phone",
     "computer"
+  ],
+  "screenshots": [
+    "screenshots/calendar.png",
+    "screenshots/settings.png"
   ],
   "permissions": [
     "notify"
