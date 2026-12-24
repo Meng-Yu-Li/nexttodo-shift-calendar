@@ -11,9 +11,9 @@
     "name": "Meng-Yu-Li",
     "url": "https://github.com/Meng-Yu-Li"
   },
-  "version": "1.2.0",
+  "version": "1.3.4",
   "background": "background.html",
-  "api": "1.2",
+  "api": "1.6",
   "categories": [
     "view",
     "reminder",
@@ -29,8 +29,19 @@
     "screenshots/settings.png"
   ],
   "permissions": [
-    "notify"
+    "notify",
+    "network",
+    "location"
   ],
+  "network": [
+    "api.open-meteo.com",
+    "geocoding-api.open-meteo.com",
+    "api.bigdatacloud.net"
+  ],
+  "network_reason": {
+    "zh": "只在设置里选了天气城市（或在手机上点了「使用当前位置」）时用：用城市名向 geocoding-api.open-meteo.com 查经纬度；用经纬度向 api.open-meteo.com 取 7 天预报；点「使用当前位置」时把设备大致坐标发给 api.bigdatacloud.net 反查城市名。天气免费无需密钥，不上传任何个人信息。",
+    "en": "Only used when a weather city is chosen in Settings (or \"Use current location\" is tapped on a phone): city name to geocoding-api.open-meteo.com for coordinates; coordinates to api.open-meteo.com for the 7-day forecast; tapping \"Use current location\" sends rough device coordinates to api.bigdatacloud.net to look up a city name. Free and keyless; no personal data is uploaded."
+  },
   "pages": [
     {
       "id": "shift",
@@ -46,8 +57,33 @@
     {
       "id": "week",
       "at": "next",
-      "file": "panel.html"
+      "file": "panel.html",
+      "description": {
+        "zh": "未来七天：日期、天气和当天班次",
+        "en": "Seven days ahead: date, weather and shift"
+      }
+    },
+    {
+      "id": "week-tray",
+      "at": "tray",
+      "file": "panel.html",
+      "description": {
+        "zh": "菜单栏小窗里的今天和明天",
+        "en": "Today and tomorrow in the menu bar panel"
+      }
+    },
+    {
+      "id": "week-calendar",
+      "at": "calendar",
+      "file": "panel.html",
+      "description": {
+        "zh": "日历里选中那天的班次",
+        "en": "The shift on the day picked in the calendar"
+      }
     }
   ],
+  "cards": {
+    "css": "cards.css"
+  },
   "settings": "index.html"
 }

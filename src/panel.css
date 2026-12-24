@@ -1,0 +1,188 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+#week {
+  color: var(--nt-text);
+  font-family: var(--nt-font);
+  font-size: var(--nt-font-size);
+  line-height: var(--nt-line-height);
+}
+
+/* ===== 「接下来」顶部：一周周条 ===== */
+.wk-card {
+  box-sizing: border-box;
+  padding: 10px 10px 9px;
+  border-radius: var(--nt-radius, 16px);
+  background: color-mix(in srgb, var(--nt-primary) 6%, var(--nt-surface));
+  box-shadow: var(--nt-card-edge, none);
+  color: var(--nt-text);
+}
+
+.wk-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 8px;
+  min-width: 0;
+}
+
+.wk-ic {
+  flex: none;
+  display: inline-flex;
+  width: 19px;
+  height: 19px;
+  color: var(--nt-text);
+}
+
+.wk-ic svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wk-title {
+  font-size: clamp(13px, 3.4vw, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.wk-upd {
+  margin-left: auto;
+  flex: none;
+  font-size: clamp(10px, 2.4vw, 12px);
+  color: var(--nt-text-variant);
+  white-space: nowrap;
+}
+
+.wk-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 6px);
+}
+
+.wk-d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 1px 5px;
+  border-radius: calc(var(--nt-radius-small, 10px) + 3px);
+  border: 1.5px solid transparent;
+  background: color-mix(in srgb, var(--nt-surface) 62%, transparent);
+  box-sizing: border-box;
+}
+
+.wk-d.today {
+  border-color: var(--nt-primary);
+  background: color-mix(in srgb, var(--nt-primary) 8%, var(--nt-surface));
+}
+
+.wk-wd {
+  font-size: clamp(10px, 2.5vw, 12px);
+  line-height: 1.25;
+  color: var(--nt-text-variant);
+}
+
+.wk-num {
+  font-size: clamp(17px, 4.5vw, 22px);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-d.today .wk-num {
+  color: var(--nt-primary);
+}
+
+.wk-wx {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 1px;
+}
+
+.wk-glyph {
+  display: inline-flex;
+  width: clamp(24px, 6.4vw, 32px);
+  height: clamp(24px, 6.4vw, 32px);
+  color: var(--nt-text-variant);
+}
+
+.wk-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wk-wtext {
+  font-size: clamp(10px, 2.6vw, 12.5px);
+  line-height: 1.3;
+  color: var(--nt-text);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wk-temp {
+  font-size: clamp(9px, 2.3vw, 11.5px);
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wk-shift {
+  margin-top: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: clamp(10px, 2.6vw, 12.5px);
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--tone, var(--nt-outline)) 16%, transparent);
+  color: color-mix(in srgb, var(--tone, var(--nt-text-variant)) 58%, var(--nt-text));
+}
+
+.wk-shift.off {
+  background: color-mix(in srgb, var(--nt-text-variant) 10%, transparent);
+  color: var(--nt-text-variant);
+}
+
+/* ===== 小窗与日历下方：单行 ===== */
+.week-line {
+  border-radius: var(--nt-radius-small, 10px);
+  background: color-mix(in srgb, var(--nt-primary) 10%, var(--nt-surface));
+  padding: 8px 12px;
+  box-sizing: border-box;
+}
+
+.week-label {
+  font-size: 0.72em;
+  color: var(--nt-text-variant);
+  line-height: 1.35;
+}
+
+.week-text {
+  margin-top: 1px;
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--nt-text);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

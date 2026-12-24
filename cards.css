@@ -1,0 +1,97 @@
+/* 「排班日历」发布的卡片（今天 / 明天）：别的插件页面、菜单栏小窗、桌面和手机小组件里画。
+   颜色全用主题变量；宽度各处不同，窄了收起下面一行。 */
+.sc {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  font-family: var(--nt-font);
+  color: var(--nt-text);
+}
+
+.sc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--nt-text-variant);
+}
+
+.sc-title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-cap {
+  flex: none;
+}
+
+.sc-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.sc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nt-outline-variant);
+}
+
+.dot.on {
+  background: var(--c, var(--nt-outline));
+}
+
+.dot.sm {
+  width: 7px;
+  height: 7px;
+}
+
+.sc-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--nt-text-variant);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 150px) {
+  .sc-head {
+    justify-content: flex-start;
+  }
+
+  .sc-foot {
+    display: none;
+  }
+}
+
+@media (max-height: 100px) {
+  .sc {
+    min-height: 0;
+  }
+}

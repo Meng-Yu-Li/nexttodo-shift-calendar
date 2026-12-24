@@ -3,11 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script type="module">var e=e=>String(e).padStart(2,`0`),t=t=>`${t.getFullYear()}-${e(t.getMonth()+1)}-${e(t.getDate())}`,n=e=>{let[t,n,r]=e.split(`-`).map(Number);return new Date(t,n-1,r)},r=(e,t)=>Math.round((n(t).getTime()-n(e).getTime())/864e5),i=(e,t)=>(e%t+t)%t,a=document.querySelector(`#week`),o={anchor:``,order:[]};function s(e){return!o.anchor||!o.order.length?null:o.order[i(r(o.anchor,e),o.order.length)]}function c(e,t){let n=t&&typeof t==`object`&&!Array.isArray(t)?t:{},r=Array.isArray(n[e])?n[e].filter(e=>typeof e==`string`&&e):[];return r.length?r.join(` / `):s(e)??`—`}async function l(){try{let e=new Date,n=new Date(e.getFullYear(),e.getMonth(),e.getDate()),r=t(n),i=t(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)),[s,l,u]=await Promise.all([nt.storage.get(`rota`),nt.storage.get(`d${r.slice(0,7)}`),nt.storage.get(`d${i.slice(0,7)}`)]);if(s&&typeof s==`object`&&!Array.isArray(s)){let e=s;typeof e.anchor==`string`&&Array.isArray(e.order)&&(o={anchor:e.anchor,order:e.order.map(String)})}let d=c(r,l),f=c(i,u),p=nt.context.language===`en`?`en`:`zh`,m=p===`en`?`Shift calendar`:`排班日历`,h=p===`en`?`Today: ${d} · Tomorrow: ${f}`:`今天：${d} · 明天：${f}`,g=document.createElement(`div`);g.className=`week-line`;let _=document.createElement(`div`);_.className=`week-label`,_.textContent=m;let v=document.createElement(`div`);v.className=`week-text`,v.textContent=h,g.append(_,v),a.replaceChildren(g)}catch{}}l(),setInterval(()=>void l(),6e4),nt.on(`context`,()=>void l()),document.addEventListener(`visibilitychange`,()=>{document.hidden||l()});</script>
-    <style>html,body{margin:0;padding:0}#week{color:var(--nt-text);font-family:var(--nt-font);font-size:var(--nt-font-size);line-height:var(--nt-line-height)}.week-line{border-radius:var(--nt-radius-small,10px);background:color-mix(in srgb, var(--nt-primary) 10%, var(--nt-surface));box-sizing:border-box;padding:8px 12px}.week-label{color:var(--nt-text-variant);font-size:.72em;line-height:1.35}.week-text{color:var(--nt-text);white-space:nowrap;text-overflow:ellipsis;margin-top:1px;font-size:.92em;font-weight:600;line-height:1.4;overflow:hidden}
-</style>
   </head>
   <body>
     <main id="week"></main>
+    <script type="module" src="./src/panel.ts"></script>
   </body>
 </html>
