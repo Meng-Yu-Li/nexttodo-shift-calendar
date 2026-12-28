@@ -1,97 +1,209 @@
-/* 「排班日历」发布的卡片（今天 / 明天）：别的插件页面、菜单栏小窗、桌面和手机小组件里画。
-   颜色全用主题变量；宽度各处不同，窄了收起下面一行。 */
+/* 「排班日历」发布的卡片。布局与“接下来”顶部的七天周条保持一致。 */
 .sc {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  height: 100%;
-  min-height: 72px;
   box-sizing: border-box;
-  font-family: var(--nt-font);
+  min-height: 112px;
+  padding: 10px;
+  border-radius: var(--nt-radius, 16px);
+  background: color-mix(in srgb, var(--nt-primary) 6%, var(--nt-surface));
+  box-shadow: var(--nt-card-edge, none);
   color: var(--nt-text);
+  font-family: var(--nt-font);
+  container-type: inline-size;
 }
 
 .sc-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--nt-text-variant);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px 8px;
+}
+
+.sc-icon {
+  display: inline-flex;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--nt-text);
+}
+
+.sc-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .sc-title {
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sc-cap {
-  flex: none;
-}
-
-.sc-main {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
   min-width: 0;
-}
-
-.sc-name {
   overflow: hidden;
+  color: var(--nt-text);
+  font-size: clamp(13px, 3.4vw, 15px);
+  font-weight: 600;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dot {
-  display: block;
+.sc-upd {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--nt-outline-variant);
-}
-
-.dot.on {
-  background: var(--c, var(--nt-outline));
-}
-
-.dot.sm {
-  width: 7px;
-  height: 7px;
-}
-
-.sc-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 1.4;
+  margin-left: auto;
   color: var(--nt-text-variant);
-  overflow: hidden;
+  font-size: clamp(10px, 2.4vw, 12px);
+  line-height: 1.3;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-@container (max-width: 150px) {
-  .sc-head {
-    justify-content: flex-start;
+.sc-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 6px);
+}
+
+.sc-day {
+  display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 1px;
+  border: 1.5px solid transparent;
+  border-radius: calc(var(--nt-radius-small, 10px) + 3px);
+  background: color-mix(in srgb, var(--nt-surface) 62%, transparent);
+}
+
+.sc-day.today {
+  border-color: var(--nt-primary);
+  background: color-mix(in srgb, var(--nt-primary) 8%, var(--nt-surface));
+}
+
+.sc-wd {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--nt-text-variant);
+  font-size: clamp(10px, 2.5vw, 12px);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-num {
+  color: var(--nt-text);
+  font-size: clamp(17px, 4.5vw, 22px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sc-day.today .sc-num {
+  color: var(--nt-primary);
+}
+
+.sc-wx {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 1px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.sc-glyph {
+  display: inline-flex;
+  width: clamp(24px, 6.4vw, 32px);
+  height: clamp(24px, 6.4vw, 32px);
+  color: var(--nt-text-variant);
+}
+
+.sc-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sc-wtext {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--nt-text);
+  font-size: clamp(10px, 2.6vw, 12.5px);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-temp {
+  color: var(--nt-text-variant);
+  font-size: clamp(9px, 2.3vw, 11.5px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.sc-shift {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone, var(--nt-outline)) 16%, transparent);
+  color: color-mix(in srgb, var(--tone, var(--nt-text-variant)) 58%, var(--nt-text));
+  font-size: clamp(10px, 2.6vw, 12.5px);
+  font-weight: 500;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-shift.off {
+  background: color-mix(in srgb, var(--nt-text-variant) 10%, transparent);
+  color: var(--nt-text-variant);
+}
+
+@container (max-width: 300px) {
+  .sc {
+    padding: 8px 6px;
   }
 
-  .sc-foot {
+  .sc-head {
+    padding-bottom: 6px;
+  }
+
+  .sc-upd {
     display: none;
   }
+
+  .sc-day {
+    padding: 4px 0;
+  }
+
+  .sc-shift {
+    padding-right: 3px;
+    padding-left: 3px;
+  }
 }
 
-@media (max-height: 100px) {
+@container (max-width: 220px) {
+  .sc-wx {
+    display: none;
+  }
+
+  .sc-shift {
+    margin-top: 3px;
+  }
+}
+
+@media (max-height: 120px) {
   .sc {
     min-height: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .sc-head {
+    padding-bottom: 4px;
+  }
+
+  .sc-wx {
+    display: none;
   }
 }

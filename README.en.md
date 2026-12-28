@@ -10,7 +10,7 @@ A month calendar of your shifts: just Day, Night and Rest by default, with other
 - **Marks on NextTodo's calendar**: days saved in the calendar get their shift's name under the date in NextTodo's own calendar (up to 4 characters). Only days actually written are marked, not the rota's guesses; renaming a shift or laying days out again updates the marks within a minute.
 - **Sidebar**: the plugin's item shows today's shift at its end.
 - **Panels**: place them at the top of Up next, in the desktop menu bar panel, or under the calendar's month. At the top of Up next is a seven-day strip: each column shows the weekday, date, weather (when a city is chosen) and that day's shift pill; the menu bar panel shows “Today: X · Tomorrow: Y”; under the calendar it shows the shift of the day selected there.
-- **Card**: other plugins' pages, the menu bar panel and desktop/phone widgets can show a “today / tomorrow” card with today's shift, tomorrow's shift and a colour dot for each.
+- **Card**: other plugins' pages, the menu bar panel and desktop/phone widgets can show the same seven-day strip as “Up next”, with dates and shifts, plus weather and temperatures when a city is configured.
 - **Reminder**: turn on “Day before” and pick a time — every day at that time a notification tells you the next day's shift.
 
 ## Settings
@@ -27,9 +27,9 @@ Tap the NextTodo settings gear at the top right of the plugin page (or Settings 
 ## Permissions
 
 - **Notifications** (`notify`): only used to send the local “day before” reminder when its time comes.
-- **Network** (`network`): only contacted after a weather city is chosen — `geocoding-api.open-meteo.com` for city coordinates and `api.open-meteo.com` for the 7-day forecast; tapping “Use current location” contacts `api.bigdatacloud.net` to resolve coordinates into a city name. Free, keyless, no personal data; no network access without a city.
-- **Location** (`location`): only on a phone when “Use current location” is tapped; desktop has no such option.
-- Shifts, calendar and settings stay in your own NextTodo.
+- **Network** (`network`): the plugin connects only when you search for a city, use your current location or fetch a forecast for a saved location. Tapping “Search” sends the city name you entered to Open-Meteo (`geocoding-api.open-meteo.com`) before you select a city. Once you save a location, the plugin sends its coordinates to Open-Meteo (`api.open-meteo.com`) to fetch and periodically refresh the 7-day forecast.
+- **Location** (`location`): the plugin reads your device’s location only when you tap “Use current location” on your phone. It rounds latitude and longitude to two decimal places before sending them to BigDataCloud (`api.bigdatacloud.net`) to look up the city name. If you save this location, the plugin uses the same rounded coordinates for Open-Meteo forecasts.
+- These requests do not send your tasks or shift schedule to third parties.
 
 ## FAQ
 
@@ -38,4 +38,4 @@ Tap the NextTodo settings gear at the top right of the plugin page (or Settings 
 - **How are mark colours chosen?** NextTodo's marks have four colours: shifts map onto them by their preset tone; a shift with a custom colour gets a grey mark.
 - **No weather on the strip?** Choose a weather city in Settings and tap “Save”; the background needs a few seconds to fetch after that. Offline shows the last forecast; it only stays blank if nothing was fetched by the next day.
 - **See a day's shift quickly?** Tap a day in NextTodo's calendar and the panel under it shows that day's shift.
-- **Which NextTodo version is needed?** 1.3.1261 or newer (plugin API 1.6).
+- **Which NextTodo version is needed?** 1.7.1448 or newer (plugin API 1.7).

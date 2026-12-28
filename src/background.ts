@@ -85,3 +85,5 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", tickAll);
 nt.on("context", tickAll);
+// 1.7 起宿主会在小组件需要重画时唤醒后台，跨午夜或通知到期后立即重发今天/明天的内容。
+nt.on("card.refresh", () => tickPresence());
